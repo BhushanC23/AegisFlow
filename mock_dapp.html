@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AegisAI Intercept Playground (Mock dApp)</title>
+  <style>
+    body {
+      background-color: #0b0e14;
+      color: #e2e8f0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 40px;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+    .card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 20px;
+      backdrop-filter: blur(10px);
+    }
+    h1 {
+      font-size: 24px;
+      margin-bottom: 8px;
+      color: #8b5cf6;
+    }
+    p {
+      color: #94a3b8;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    button {
+      background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%);
+      color: white;
+      border: none;
+      padding: 12px 20px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-right: 10px;
+      margin-top: 10px;
+      transition: all 0.2s ease;
+    }
+    button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
+    }
+    .btn-danger {
+      background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%);
+    }
+    .btn-danger:hover {
+      box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+    }
+    #output {
+      background: #020408;
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 8px;
+      padding: 15px;
+      font-family: monospace;
+      font-size: 13px;
+      white-space: pre-wrap;
+      min-height: 80px;
+      margin-top: 15px;
+      color: #38bdf8;
+    }
+    .status-active {
+      color: #10b981;
+      font-weight: bold;
+    }
+    .status-inactive {
+      color: #ef4444;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>AegisAI Intercept Playground</h1>
+  <p>Use this playground to test the transaction interception bridge of the AegisAI wallet assistant. Click the buttons below to trigger simulated Web3 transaction requests.</p>
+
+  <div class="card">
+    <h3>1. Provider Integration Status</h3>
+    <p>AegisAI Status: <span id="status" class="status-inactive">NOT DETECTED (Please load the AegisAI Chrome extension)</span></p>
+  </div>
+
+  <div class="card">
+    <h3>2. Trigger Actions</h3>
+    <p>Simulate standard interactions to see how AegisAI processes them in the visual dialog popup.</p>
+    
+    <button onclick="triggerSwap()">Trigger Uniswap Swap (Safe)</button>
+    <button class="btn-danger" onclick="triggerApproval()">Trigger Unlimited Approval (Warning)</button>
+  </div>
+
+  <div class="card">
+    <h3>3. Execution Log Output</h3>
+    <div id="output">No actions triggered yet.</div>
+  </div>
+
+  <script>
+    const outputEl = document.getElementById('output');
+    const statusEl = document.getElementById('status');
+
+    // Check if provider is injected
+    function checkProvider() {
+      if (window.ethereum) {
+        statusEl.textContent = "CONNECTED (AegisAI Injected Provider Detected)";
+        statusEl.className = "status-active";
+      } else {
+        // Mock a default object if testing pure frontend without extension active
+        window.ethereum = {
+          request: async (args) => {
+            outputEl.textContent += `\n[dApp] Forwarding transaction to local RPC: ${args.method}`;
+            return "0xmock_tx_hash_success";
+          }
+        };
+        statusEl.textContent = "CONNECTED (Using Playground Fallback Provider)";
+        statusEl.className = "status-active";
+      }
+    }
+
+    setTimeout(checkProvider, 500);
+
+    async function triggerSwap() {
+      outputEl.textContent = "[dApp] Preparing transaction: Swap 2.0 ETH -> USDC...\n";
+      outputEl.textContent += "[dApp] Sending request to window.ethereum.request...";
+      
+      try {
+        const result = await window.ethereum.request({
+          method: 'eth_sendTransaction',
+          params: [{
+            to: '0x7a250d5630b4cf539739df2c5dacb4c659f2488d', // Uniswap V2 Router
+            value: '2000000000000000000', // 2.0 ETH
+            data: '0x7ff36ab50000000000000000000000000000000000000000000000000de0b6b3a7640000'
+          }]
+        });
+        
+        outputEl.textContent += `\n\n✅ TRANSACTION APPROVED!\nResult Transaction Hash: ${result}`;
+      } catch (error) {
+        outputEl.textContent += `\n\n❌ TRANSACTION REJECTED!\nError: ${error.message} (Code: ${error.code})`;
+      }
+    }
+
+    async function triggerApproval() {
+      outputEl.textContent = "[dApp] Preparing transaction: Approve unlimited USDC to spender...\n";
+      outputEl.textContent += "[dApp] Sending request to window.ethereum.request...";
+      
+      try {
+        const result = await window.ethereum.request({
+          method: 'eth_approve',
+          params: [
+            '0x72a567c9c0b1a03975a5b28d618d35ebecae3b9b', // Spooky Spender Contract
+            '115792089237316195423570985008687907853269984665640564039457584007913129639935' // Unlimited
+          ]
+        });
+        
+        outputEl.textContent += `\n\n✅ TRANSACTION APPROVED!\nResult Approval Hash: ${result}`;
+      } catch (error) {
+        outputEl.textContent += `\n\n❌ TRANSACTION REJECTED!\nError: ${error.message} (Code: ${error.code})`;
+      }
+    }
+  </script>
+</body>
+</html>

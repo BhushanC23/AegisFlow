@@ -1,0 +1,26 @@
+version: '3.8'
+
+services:
+  # AegisAI Backend Orchestrator Service
+  aegis-orchestrator:
+    build:
+      context: ./packages/orchestrator
+      dockerfile: Dockerfile
+    ports:
+      - "3001:3001"
+    environment:
+      - PORT=3001
+      - REDIS_URL=redis://aegis-cache:6379
+      # Load remaining configurations from local .env
+    env_file:
+      - ./packages/orchestrator/.env
+    depends_on:
+      - aegis-cache
+    restart: always
+
+  # AegisAI High-Performance Redis Caching Service
+  aegis-cache:
+    image: redis:alpine
+    ports:
+      - "6379:6379"
+    restart: always
